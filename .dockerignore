@@ -1,0 +1,11 @@
+target/
+.git/
+.idea/
+*.log
+README.md
+
+# Secrets. The Dockerfile only copies pom.xml and src/, so these are already outside
+# the build context in practice - listed explicitly so that a future `COPY . .`
+# cannot bake local credentials into an image layer.
+.env
+config/

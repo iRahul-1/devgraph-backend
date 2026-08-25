@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: devgraph-backend
+
+  profiles:
+    # Active when nothing else is specified, which makes ./config/application-local.yml
+    # load automatically for local and IDE runs. Deliberately `default:` rather than
+    # `active:` so a deployment can override it with SPRING_PROFILES_ACTIVE.
+    #
+    # Using a profile-specific file for local credentials, rather than a plain
+    # ./config/application.yml, matters: an un-profiled file in ./config/ also sits on
+    # the search path during `mvn test` and would silently override the test
+    # configuration, pointing the suite at the live database.
+    default: local
+
+  # Spring AI.
+  #
+  # The Spring AI OpenAI client speaks the OpenAI chat-completions protocol, which
+  # several providers implement. Base URL, path and model are therefore all
+  # configurable, so the assistant can run against OpenAI, Google Gemini's
+  # OpenAI-compatible endpoint, or any other compatible gateway without a code change.
+  # See .env.example for the Gemini preset.
+  #
+  # The key defaults to a sentinel rather than an empty string because Spring AI's
+  # OpenAI auto-configuration asserts it is non-blank and would otherwise fail the
+  # whole application context. AiConfig treats the sentinel as "not configured" and
+  # falls back to a deterministic, graph-derived answer.
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:not-configured}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        completions-path: ${OPENAI_COMPLETIONS_PATH:/v1/chat/completions}
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: ${OPENAI_TEMPERATURE:0.2}
+
+  mvc:
+    problemdetails:
+      enabled: false
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+# CognoDB Cloud (openCypher over Bolt, accessed with the official Neo4j driver)
+cognodb:
+  uri: ${COGNODB_URI:bolt+s://localhost:7687}
+  username: ${COGNODB_USERNAME:cognodb}
+  password: ${COGNODB_PASSWORD:}
+  database: ${COGNODB_DATABASE:}
+  connection-timeout-seconds: ${COGNODB_CONNECTION_TIMEOUT_SECONDS:15}
+  max-transaction-retry-seconds: ${COGNODB_MAX_TX_RETRY_SECONDS:15}
+
+jwt:
+  secret: ${JWT_SECRET:}
+  expiration: ${JWT_EXPIRATION:86400000}
+
+frontend:
+  # Comma-separated list of allowed origins. Wildcards are deliberately not used.
+  url: ${FRONTEND_URL:http://localhost:5173}
+
+devgraph:
+  seed:
+    enabled: ${SEED_DATA_ENABLED:false}
+  schema:
+    # Best-effort uniqueness constraints on startup. Skipped automatically when
+    # CognoDB is unreachable.
+    init-enabled: ${SCHEMA_INIT_ENABLED:true}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: alpha
+    tagsSorter: alpha
+
+logging:
+  level:
+    org.neo4j.driver: WARN

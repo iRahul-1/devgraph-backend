@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.devgraph</groupId>
+    <artifactId>devgraph-backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>devgraph-backend</name>
+    <description>DevGraph AI backend - CognoDB graph database + Spring AI</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <spring-ai.version>1.0.1</spring-ai.version>
+        <neo4j-driver.version>5.28.5</neo4j-driver.version>
+        <neo4j-harness.version>5.26.0</neo4j-harness.version>
+        <jjwt.version>0.12.7</jjwt.version>
+        <springdoc.version>2.8.9</springdoc.version>
+        <!-- Must match the swagger-core version that springdoc.version depends on. -->
+        <swagger-annotations.version>2.2.30</swagger-annotations.version>
+    </properties>
+
+    <dependencies>
+        <!-- REST API -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Jakarta Bean Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Stateless JWT security -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!--
+          Official Neo4j Java Driver. CognoDB speaks openCypher over Bolt and is
+          wire-compatible with this driver, so no vendor-specific client is needed.
+        -->
+        <dependency>
+            <groupId>org.neo4j.driver</groupId>
+            <artifactId>neo4j-java-driver</artifactId>
+            <version>${neo4j-driver.version}</version>
+        </dependency>
+
+        <!-- Spring AI (OpenAI chat model) -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
+        </dependency>
+
+        <!-- JWT -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- OpenAPI / Swagger UI -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+        </dependency>
+
+        <!-- Tests: JUnit 5 + Mockito + AssertJ come from the starter -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!--
+          Embedded openCypher server used by CognoDbRepositoryIT to execute every query in
+          CypherQueries for real, over Bolt, with the same official driver the application
+          uses. Without it the queries would only ever be asserted against mocks, and a
+          syntax or semantic error would not surface until someone pointed the application
+          at a live instance.
+
+          Test scope: not present in the runtime image, so it has no effect on deployment
+          size. See the README for the caveat that this validates Neo4j's openCypher
+          implementation as a stand-in for CognoDB's.
+        -->
+        <dependency>
+            <groupId>org.neo4j.test</groupId>
+            <artifactId>neo4j-harness</artifactId>
+            <version>${neo4j-harness.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!--
+              Version alignment, not a preference: spring-ai-model transitively brings
+              swagger-annotations-jakarta 2.2.25, while springdoc ships swagger-core
+              2.2.30. Nearest-definition wins, so the older annotations JAR reaches the
+              classpath and swagger-core fails at runtime with
+              NoSuchMethodError: Parameter.validationGroups() when generating
+              /v3/api-docs. Pinning the annotations to swagger-core's version fixes it.
+            -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations-jakarta</artifactId>
+                <version>${swagger-annotations.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+
+            <!--
+              Fast unit tests run in `mvn test` (Surefire's default *Test/*Tests patterns).
+              The *IT class boots an embedded openCypher database, so it is bound to
+              Failsafe and runs in `mvn verify` instead - keeping the inner loop quick
+              while still gating the build on the queries actually executing.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,44 @@
+# Test configuration. Real credentials are never needed: the unit tests mock the
+# repository, and the context-load test only checks that the bean graph is valid
+# (the Neo4j driver connects lazily, so no CognoDB instance is contacted).
+spring:
+  profiles:
+    # Pinned explicitly so the "local" default profile from the main application.yml
+    # can never activate here. That keeps ./config/application-local.yml - which holds
+    # real credentials - off the test configuration, so the suite stays hermetic and
+    # never touches a live database or a real API key.
+    active: test
+
+  main:
+    banner-mode: off
+  ai:
+    openai:
+      # Placeholder, so the OpenAI auto-configuration is satisfied but AiConfig's
+      # condition stays false and no ChatClient bean is created during tests.
+      api-key: not-configured
+
+cognodb:
+  uri: bolt://localhost:7687
+  username: test
+  password: test
+
+jwt:
+  # 64 chars - long enough for HS256. Test-only value, never used in deployment.
+  secret: test-secret-for-unit-tests-only-do-not-use-anywhere-else-0123456789
+  expiration: 3600000
+
+frontend:
+  url: http://localhost:5173
+
+devgraph:
+  seed:
+    enabled: false
+  schema:
+    # ApplicationRunners DO execute under @SpringBootTest, so this must be off or the
+    # context test would spend the driver retry budget dialling a database that is not there.
+    init-enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.devgraph: WARN

@@ -1,0 +1,46 @@
+# ===========================================================================
+# Template for local developer overrides.
+#
+# Copy to `config/application.yml` (git-ignored) and fill in real values. Spring
+# Boot searches ./config/ by default, and that file takes precedence over
+# src/main/resources/application.yml, so the application then runs with no
+# environment variables set - convenient for IDE "Run" configurations.
+#
+# In CI or a container, set the environment variables from .env.example instead
+# and leave this directory empty.
+# ===========================================================================
+
+cognodb:
+  uri: bolt+s://<instance-id>.databases.cognodb.cloud
+  username: cognodb
+  password: <your-cognodb-password>
+
+jwt:
+  # At least 32 characters for HS256: openssl rand -base64 48
+  secret: <generate-a-long-random-secret>
+  expiration: 86400000
+
+spring:
+  ai:
+    openai:
+      # OpenAI, or any provider speaking the OpenAI chat-completions protocol.
+      # Gemini preset (free tier) is shown here - see .env.example for OpenAI.
+      api-key: <your-api-key>
+      base-url: https://generativelanguage.googleapis.com
+      chat:
+        completions-path: /v1beta/openai/chat/completions
+        options:
+          model: gemini-3.6-flash
+          temperature: 0.2
+
+frontend:
+  url: http://localhost:5173
+
+devgraph:
+  seed:
+    enabled: false
+  schema:
+    init-enabled: true
+
+server:
+  port: 8080

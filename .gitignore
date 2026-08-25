@@ -1,0 +1,33 @@
+# Build output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Secrets - never commit
+.env
+*.env
+!.env.example
+
+# Local developer overrides. ./config/application-local.yml holds real credentials
+# for IDE runs; it is loaded only when the "local" profile is active, which keeps it
+# out of the test classpath. Never committed.
+# Note: config/* not config/ - git does not descend into an ignored directory, so
+# the negation below would never be evaluated.
+config/*
+!config/application-local.yml.example
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
